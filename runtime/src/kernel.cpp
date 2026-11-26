@@ -858,7 +858,8 @@ void syscall(Cpu &c, std::uint32_t pc) { kernel::handle_syscall(c, pc); }
 
 std::uint32_t mfc0(Cpu &c, std::uint32_t reg, std::uint32_t) {
     switch (reg) {
-    case 9: return static_cast<std::uint32_t>(now());
+    // cop0[9] holds the offset a guest mtc0 put on Count, so writes stick and Count keeps counting
+    case 9: return static_cast<std::uint32_t>(now()) + c.cop0[9];
     case 12: return c.cop0[12];
     case 15: return 0x2E20u;
     default: return c.cop0[reg];
@@ -866,6 +867,7 @@ std::uint32_t mfc0(Cpu &c, std::uint32_t reg, std::uint32_t) {
 }
 
 void mtc0(Cpu &c, std::uint32_t reg, std::uint32_t value) {
+    if (reg == 9) value -= static_cast<std::uint32_t>(now());
     c.cop0[reg] = value;
 }
 
